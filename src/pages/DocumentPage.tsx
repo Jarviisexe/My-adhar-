@@ -25,11 +25,32 @@ function fmtDate(s: string) {
 async function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((res, rej) => {
     const img = new window.Image();
-    img.crossOrigin = "anonymous";
+    // same-origin public assets don't need CORS; setting it can break some hosts
     img.onload = () => res(img);
-    img.onerror = rej;
+    img.onerror = () => rej(new Error(`Failed to load image: ${src}`));
     img.src = src;
   });
+}
+
+/** Try several paths so template works on local + GitHub Pages */
+async function loadTemplateImage(): Promise<HTMLImageElement> {
+  const base = import.meta.env.BASE_URL || "/";
+  const candidates = [
+    `${base}aadhaar-template.png`,
+    `${base}aadhaar-template.jpg`,
+    "/aadhaar-template.png",
+    "./aadhaar-template.png",
+    "aadhaar-template.png",
+  ];
+  let lastErr: unknown;
+  for (const src of candidates) {
+    try {
+      return await loadImage(src);
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr ?? new Error("Template image not found");
 }
 
 function buildAddressLines(
@@ -76,12 +97,17 @@ async function renderAadhaar(
   ctx.fillRect(0, 0, 1240, 1754);
 
   try {
-    const template = await loadImage(
-      `${import.meta.env.BASE_URL}aadhaar-template.png`,
-    );
+    const template = await loadTemplateImage();
     ctx.drawImage(template, 0, 0, 1240, 1754);
-  } catch {
-    /* white bg already set */
+  } catch (e) {
+    console.error("Aadhaar template failed to load:", e);
+    // draw a simple fallback border so user knows template is missing
+    ctx.strokeStyle = "#c4a35a";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(20, 20, 1200, 1714);
+    ctx.fillStyle = "#b71c1c";
+    ctx.font = "28px sans-serif";
+    ctx.fillText("Template image missing (aadhaar-template.png)", 40, 60);
   }
 
   if (data.photoDataUrl) {
