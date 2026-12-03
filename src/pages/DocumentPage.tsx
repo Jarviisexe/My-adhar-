@@ -53,6 +53,38 @@ async function loadTemplateImage(): Promise<HTMLImageElement> {
   throw lastErr ?? new Error("Template image not found");
 }
 
+
+function ensureLocalFonts(): void {
+  if (document.getElementById("aadhaar-local-fonts")) return;
+  const base = import.meta.env.BASE_URL || "/";
+  const style = document.createElement("style");
+  style.id = "aadhaar-local-fonts";
+  style.textContent = `
+@font-face {
+  font-family: "Kokila";
+  src: url("${base}fonts/Kokila-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Myriad Pro";
+  src: url("${base}fonts/MyriadPro-Regular.otf") format("opentype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Myriad Pro";
+  src: url("${base}fonts/MyriadPro-Bold.otf") format("opentype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+`;
+  document.head.appendChild(style);
+}
+
 function buildAddressLines(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -161,10 +193,12 @@ async function renderAadhaar(
 
   const textX = 430;
 
+  // Fixed px sizes on 1240x1754 canvas — identical on every device
   const FRONT_FONT_HI =
-    "42px 'Noto Sans Devanagari', 'Kokila', 'Noto Sans'";
-  const FRONT_FONT_EN = "36px 'Noto Sans'";
-  const FRONT_FONT_MIX = "32px 'Noto Sans Devanagari', 'Noto Sans'";
+    "42px 'Noto Sans Devanagari', 'Kokila', sans-serif";
+  const FRONT_FONT_EN = "36px 'Noto Sans', sans-serif";
+  const FRONT_FONT_MIX =
+    "32px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
 
   ctx.font = FRONT_FONT_HI;
   ctx.fillText(data.hindiName || data.fullName, textX, 213);
@@ -194,7 +228,7 @@ async function renderAadhaar(
     ctx.fillStyle = prev;
   }
 
-  ctx.font = "bold 52px 'Noto Sans'";
+  ctx.font = "bold 52px 'Noto Sans', sans-serif";
   ctx.textAlign = "center";
   (ctx as any).letterSpacing = "3px";
   drawEn(aadhaar, 620, 715);
@@ -207,17 +241,17 @@ async function renderAadhaar(
   const LH = 36;
 
   const englishAddr = data.address.replace(/\n/g, ", ");
-  ctx.font = "34px 'Noto Sans'";
+  ctx.font = "34px 'Noto Sans', sans-serif";
   const engLines = buildAddressLines(ctx, englishAddr, ADDR_W);
 
   const hindiAddr = (data.hindiAddress || "").replace(/\n/g, ", ");
-  ctx.font = "30px 'Noto Sans Devanagari', 'Noto Sans'";
+  ctx.font = "30px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
   const hinLines = hindiAddr ? buildAddressLines(ctx, hindiAddr, ADDR_W) : [];
 
-  ctx.font = "26px 'Noto Sans Devanagari', 'Noto Sans'";
+  ctx.font = "26px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
   ctx.fillText("पता:", X, backY + 145);
 
-  ctx.font = "30px 'Noto Sans Devanagari', 'Noto Sans'";
+  ctx.font = "30px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
   let y = backY + 178;
   hinLines.forEach((line) => {
     ctx.fillText(line, X, y);
@@ -225,23 +259,23 @@ async function renderAadhaar(
   });
 
   y += 6;
-  ctx.font = "28px 'Noto Sans'";
+  ctx.font = "28px 'Noto Sans', sans-serif";
   drawEn("Address:", X, y);
   y += LH;
 
-  ctx.font = "34px 'Noto Sans'";
+  ctx.font = "34px 'Noto Sans', sans-serif";
   engLines.forEach((line) => {
     drawEn(line, X, y);
     y += LH;
   });
 
-  ctx.font = "bold 52px 'Noto Sans'";
+  ctx.font = "bold 52px 'Noto Sans', sans-serif";
   ctx.textAlign = "center";
   (ctx as any).letterSpacing = "3px";
   drawEn(aadhaar, 620, backY + 615);
   (ctx as any).letterSpacing = "0px";
 
-  ctx.font = "bold 30px 'Noto Sans'";
+  ctx.font = "bold 30px 'Noto Sans', sans-serif";
   drawEn(`VID : ${vid}`, 620, backY + 655);
   ctx.textAlign = "left";
 }
@@ -276,13 +310,22 @@ export default function DocumentPage() {
     if (!canvas || !data) return;
     setReady(false);
 
+    ensureLocalFonts();
+
+    // Wait until the same web fonts are ready on mobile & PC
     try {
+      await document.fonts.ready;
       await Promise.all([
-        document.fonts.load("bold 36px 'Noto Sans'"),
-        document.fonts.load("26px 'Kokila'"),
+        document.fonts.load("400 42px 'Noto Sans Devanagari'"),
+        document.fonts.load("400 36px 'Noto Sans'"),
+        document.fonts.load("700 52px 'Noto Sans'"),
+        document.fonts.load("400 30px 'Noto Sans Devanagari'"),
+        document.fonts.load("400 42px 'Kokila'"),
       ]);
+      // small delay helps slow mobile networks finish applying faces
+      await new Promise((r) => setTimeout(r, 50));
     } catch {
-      /* ok */
+      /* render with fallbacks if a face fails */
     }
 
     const [hindiName, hindiAddress] = await Promise.all([
