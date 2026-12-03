@@ -193,12 +193,13 @@ async function renderAadhaar(
 
   const textX = 430;
 
-  // Fixed px sizes on 1240x1754 canvas — identical on every device
+  // Balanced sizes: Hindi ≈ English, name > DOB/gender (same on all devices)
   const FRONT_FONT_HI =
-    "42px 'Noto Sans Devanagari', 'Kokila', sans-serif";
-  const FRONT_FONT_EN = "36px 'Noto Sans', sans-serif";
-  const FRONT_FONT_MIX =
-    "32px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
+    "36px 'Noto Sans Devanagari', 'Kokila', sans-serif";
+  const FRONT_FONT_EN = "34px 'Noto Sans', sans-serif";
+  const FRONT_FONT_SMALL =
+    "28px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
+  const FRONT_FONT_SMALL_EN = "28px 'Noto Sans', sans-serif";
 
   ctx.font = FRONT_FONT_HI;
   ctx.fillText(data.hindiName || data.fullName, textX, 213);
@@ -206,25 +207,30 @@ async function renderAadhaar(
   ctx.font = FRONT_FONT_EN;
   drawEn(data.fullName, textX, 258);
 
-  ctx.font = FRONT_FONT_MIX;
+  // DOB — Hindi + English same size
+  ctx.font = FRONT_FONT_SMALL;
   const dobHi = "जन्म तिथि/";
   const dobEn = `DOB: ${fmtDate(data.dateOfBirth)}`;
+  const dobHiW = ctx.measureText(dobHi).width;
   ctx.fillText(dobHi, textX, 308);
   {
     const prev = ctx.fillStyle;
     ctx.fillStyle = "#000";
-    ctx.fillText(dobEn, textX + ctx.measureText(dobHi).width, 308);
+    ctx.font = FRONT_FONT_SMALL_EN;
+    ctx.fillText(dobEn, textX + dobHiW, 308);
     ctx.fillStyle = prev;
   }
 
-  ctx.font = FRONT_FONT_MIX;
+  // Gender — Hindi + English same size (Male was wrongly 36px before)
+  ctx.font = FRONT_FONT_SMALL;
   const genHi = `${gH} / `;
+  const genHiW = ctx.measureText(genHi).width;
   ctx.fillText(genHi, textX, 355);
   {
     const prev = ctx.fillStyle;
     ctx.fillStyle = "#000";
-    ctx.font = FRONT_FONT_EN;
-    ctx.fillText(gE, textX + ctx.measureText(genHi).width, 355);
+    ctx.font = FRONT_FONT_SMALL_EN;
+    ctx.fillText(gE, textX + genHiW, 355);
     ctx.fillStyle = prev;
   }
 
@@ -241,17 +247,23 @@ async function renderAadhaar(
   const LH = 36;
 
   const englishAddr = data.address.replace(/\n/g, ", ");
-  ctx.font = "34px 'Noto Sans', sans-serif";
+  // Hindi + English address SAME size so one doesn't look bigger
+  const ADDR_FONT_HI = "28px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
+  const ADDR_FONT_EN = "28px 'Noto Sans', sans-serif";
+  const ADDR_LABEL = "24px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
+  const ADDR_LABEL_EN = "24px 'Noto Sans', sans-serif";
+
+  ctx.font = ADDR_FONT_EN;
   const engLines = buildAddressLines(ctx, englishAddr, ADDR_W);
 
   const hindiAddr = (data.hindiAddress || "").replace(/\n/g, ", ");
-  ctx.font = "30px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
+  ctx.font = ADDR_FONT_HI;
   const hinLines = hindiAddr ? buildAddressLines(ctx, hindiAddr, ADDR_W) : [];
 
-  ctx.font = "26px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
+  ctx.font = ADDR_LABEL;
   ctx.fillText("पता:", X, backY + 145);
 
-  ctx.font = "30px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
+  ctx.font = ADDR_FONT_HI;
   let y = backY + 178;
   hinLines.forEach((line) => {
     ctx.fillText(line, X, y);
@@ -259,11 +271,11 @@ async function renderAadhaar(
   });
 
   y += 6;
-  ctx.font = "28px 'Noto Sans', sans-serif";
+  ctx.font = ADDR_LABEL_EN;
   drawEn("Address:", X, y);
   y += LH;
 
-  ctx.font = "34px 'Noto Sans', sans-serif";
+  ctx.font = ADDR_FONT_EN;
   engLines.forEach((line) => {
     drawEn(line, X, y);
     y += LH;
