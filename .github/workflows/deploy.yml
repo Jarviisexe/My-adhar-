@@ -1,3 +1,4 @@
+# Auto-deploy to GitHub Pages on every push to main
 name: Deploy to GitHub Pages
 
 on:
@@ -31,6 +32,10 @@ jobs:
 
       - name: Build
         run: VITE_BASE=/${{ github.event.repository.name }}/ npm run build
+
+      # Fix SPA refresh 404 on GitHub Pages
+      - name: SPA 404 fallback
+        run: cp dist/index.html dist/404.html
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
