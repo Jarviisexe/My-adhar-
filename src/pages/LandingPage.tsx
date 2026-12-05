@@ -1,9 +1,11 @@
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Fingerprint, Shield, Zap, Star, ArrowRight, Lock } from "lucide-react";
+import { Fingerprint, Shield, Zap, Star, ArrowRight, Lock, LogIn, LogOut, FolderOpen } from "lucide-react";
+import { useAuth } from "@/lib/auth";
 
 export default function LandingPage() {
   const [, setLocation] = useLocation();
+  const { user, loading, configured, signInWithGoogle, signOut } = useAuth();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-orange-950 to-slate-900 text-white overflow-hidden">
@@ -23,14 +25,48 @@ export default function LandingPage() {
             </div>
             <span className="font-bold text-lg tracking-wide">AadhaarPrint</span>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setLocation("/form")}
-            className="border-white/20 text-white bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl text-sm font-medium"
-          >
-            Start
-          </Button>
+          <div className="flex items-center gap-2">
+            {configured && !loading && user && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setLocation("/saved")}
+                className="border-white/20 text-white bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl text-sm font-medium"
+              >
+                <FolderOpen className="w-3.5 h-3.5 mr-1" />
+                My Cards
+              </Button>
+            )}
+            {configured && !loading && !user && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => signInWithGoogle().catch((e) => alert(e.message))}
+                className="border-white/20 text-white bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl text-sm font-medium"
+              >
+                <LogIn className="w-3.5 h-3.5 mr-1" />
+                Login
+              </Button>
+            )}
+            {configured && !loading && user && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => signOut()}
+                className="text-white/70 hover:text-white rounded-xl text-sm"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+              </Button>
+            )}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setLocation("/form")}
+              className="border-white/20 text-white bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl text-sm font-medium"
+            >
+              Start
+            </Button>
+          </div>
         </div>
 
         {/* Hero */}

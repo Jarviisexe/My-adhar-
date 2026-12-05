@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useLocation } from "wouter";
 import { saveFormData, getFormData } from "@/lib/formStore";
+import { createCard, updateCard } from "@/lib/cardsStore";
 import { translate, INDIAN_LANGUAGES } from "@/lib/translate";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -300,8 +301,32 @@ export default function FormPage() {
     }
     setSubmitting(true);
     try {
-      saveFormData({ ...values, photoDataUrl: photoDataUrl! });
+      const payload = { ...values, photoDataUrl: photoDataUrl! };
+      saveFormData(payload);
       sessionStorage.setItem("printPaid", "1");
+
+      // Cloud save if logged in
+      try {
+        const editingId = sessionStorage.getItem("editingCardId");
+        const editCount = Number(sessionStorage.getItem("editingEditCount") || "0");
+        // useAuth is hook — read from window bridge set below is wrong.
+        // We'll call via a module-level path: save happens in async IIFE with getFirebaseAuth user
+        const { getFirebaseAuth } = await import("@/lib/firebase");
+        const auth = getFirebaseAuth();
+        const uid = auth?.currentUser?.uid;
+        if (uid) {
+          if (editingId) {
+            await updateCard(editingId, payload, editCount);
+            sessionStorage.removeItem("editingCardId");
+            sessionStorage.removeItem("editingEditCount");
+          } else {
+            await createCard(uid, payload);
+          }
+        }
+      } catch (e) {
+        console.warn("Cloud save skipped/failed", e);
+      }
+
       setLocation("/document");
     } finally {
       setSubmitting(false);
