@@ -6,6 +6,7 @@ import {
   useMemo,
 } from "react";
 import { useLocation } from "wouter";
+import { useAuth } from "@/lib/auth";
 import { getFormData } from "@/lib/formStore";
 import { Button } from "@/components/ui/button";
 import {
@@ -195,8 +196,8 @@ async function renderAadhaar(
 
   // Balanced sizes: Hindi ≈ English, name > DOB/gender (same on all devices)
   const FRONT_FONT_HI =
-    "28px 'Noto Sans Devanagari', 'Kokila', sans-serif";
-  const FRONT_FONT_EN = "28px 'Noto Sans', sans-serif";
+    "36px 'Noto Sans Devanagari', 'Kokila', sans-serif";
+  const FRONT_FONT_EN = "34px 'Noto Sans', sans-serif";
   const FRONT_FONT_SMALL =
     "28px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
   const FRONT_FONT_SMALL_EN = "28px 'Noto Sans', sans-serif";
@@ -299,6 +300,13 @@ function makeVid(_idNumber: string): string {
 
 export default function DocumentPage() {
   const [, setLocation] = useLocation();
+  const { user, loading: authLoading, configured } = useAuth();
+
+  // Require Google login for document
+  useEffect(() => {
+    if (!configured || authLoading) return;
+    if (!user) setLocation("/");
+  }, [user, authLoading, configured, setLocation]);
   const [data] = useState(() => getFormData());
 
   const canvasRef = useRef<HTMLCanvasElement>(null);

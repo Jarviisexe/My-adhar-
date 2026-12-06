@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { useLocation } from "wouter";
+import { useAuth } from "@/lib/auth";
 import { saveFormData, getFormData } from "@/lib/formStore";
 import { createCard, updateCard } from "@/lib/cardsStore";
 import { translate, INDIAN_LANGUAGES } from "@/lib/translate";
@@ -181,6 +182,13 @@ type FormValues = z.infer<typeof formSchema>;
 
 export default function FormPage() {
   const [, setLocation] = useLocation();
+  const { user, loading: authLoading, configured } = useAuth();
+
+  // Bina login form nahi — look same, sirf access band
+  useEffect(() => {
+    if (!configured || authLoading) return;
+    if (!user) setLocation("/");
+  }, [user, authLoading, configured, setLocation]);
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string>("");
   const [translating, setTranslating] = useState(false);

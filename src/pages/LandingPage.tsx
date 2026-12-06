@@ -7,6 +7,23 @@ export default function LandingPage() {
   const [, setLocation] = useLocation();
   const { user, loading, configured, signInWithGoogle, signOut } = useAuth();
 
+  async function goForm() {
+    if (!configured) {
+      setLocation("/form");
+      return;
+    }
+    if (!user) {
+      try {
+        await signInWithGoogle();
+        setLocation("/form");
+      } catch (e: any) {
+        alert(e?.message || "Login required");
+      }
+      return;
+    }
+    setLocation("/form");
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-orange-950 to-slate-900 text-white overflow-hidden">
       {/* Background decoration */}
@@ -61,7 +78,7 @@ export default function LandingPage() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setLocation("/form")}
+              onClick={() => goForm()}
               className="border-white/20 text-white bg-white/10 hover:bg-white/20 backdrop-blur-sm rounded-xl text-sm font-medium"
             >
               Start
@@ -90,7 +107,7 @@ export default function LandingPage() {
 
           <div className="space-y-3">
             <Button
-              onClick={() => setLocation("/form")}
+              onClick={() => goForm()}
               className="w-full bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-bold py-4 text-base rounded-2xl shadow-lg shadow-orange-500/30 transition-all hover:shadow-orange-500/50 hover:-translate-y-0.5"
             >
               Get Started Free
