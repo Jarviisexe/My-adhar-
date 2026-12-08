@@ -196,7 +196,7 @@ async function renderAadhaar(
 
   // Balanced sizes: Hindi ≈ English, name > DOB/gender (same on all devices)
   const FRONT_FONT_HI =
-    "28px 'Noto Sans Devanagari', 'Kokila', sans-serif";
+    "29px 'Noto Sans Devanagari', 'Kokila', sans-serif";
   const FRONT_FONT_EN = "28px 'Noto Sans', sans-serif";
   const FRONT_FONT_SMALL =
     "28px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
