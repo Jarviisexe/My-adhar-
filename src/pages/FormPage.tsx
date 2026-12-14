@@ -442,7 +442,9 @@ export default function FormPage() {
           </p>
         </div>
 
-        <Card className="shadow-2xl border border-zinc-700/80 bg-zinc-900/90 backdrop-blur">
+        <div className="neon-snake-border">
+          <div className="neon-snake-inner">
+        <Card className="shadow-2xl border-0 bg-transparent backdrop-blur-none">
           <CardHeader className="pb-4">
             <CardTitle className="text-xl text-zinc-100 flex items-center gap-2">
               <User className="w-5 h-5 text-orange-500" />
@@ -822,6 +824,8 @@ export default function FormPage() {
             </Form>
           </CardContent>
         </Card>
+          </div>
+        </div>
       </div>
     </div>
   );
