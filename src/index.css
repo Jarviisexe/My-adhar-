@@ -4,6 +4,8 @@
 @import '@clerk/themes/shadcn.css';
 @plugin "@tailwindcss/typography";
 
+
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -288,4 +290,37 @@
   .border.hover-elevate:not(.no-hover-interaction-elevate)::after {
     inset: -1px;
   }
+}
+
+
+/* Single-color neon snake — bright orange head runs along a dim track */
+@keyframes neon-snake-spin {
+  to { --neon-angle: 360deg; }
+}
+@property --neon-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+.neon-snake-border {
+  position: relative;
+  border-radius: 1rem;
+  padding: 2px;
+  /* mostly dim orange track + one bright "snake" segment */
+  background: conic-gradient(
+    from var(--neon-angle),
+    #f97316 0deg,
+    #fdba74 28deg,
+    rgba(249, 115, 22, 0.25) 55deg,
+    rgba(249, 115, 22, 0.18) 360deg
+  );
+  animation: neon-snake-spin 2.8s linear infinite;
+  box-shadow:
+    0 0 10px rgba(249, 115, 22, 0.4),
+    0 0 22px rgba(249, 115, 22, 0.18);
+}
+.neon-snake-border > .neon-snake-inner {
+  border-radius: calc(1rem - 1px);
+  background: rgb(24 24 27 / 0.95);
+  overflow: hidden;
 }
