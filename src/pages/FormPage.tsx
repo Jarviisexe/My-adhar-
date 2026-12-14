@@ -247,7 +247,7 @@ export default function FormPage() {
   const language = form.watch("language");
   const idNumberWatch = form.watch("idNumber");
 
-  // 4+ digits â†’ search saved cards by Aadhaar number
+  // 4+ digits OR full paste â†’ search saved cards (partial + exact)
   useEffect(() => {
     if (!user || !configured) {
       setSuggestions([]);
@@ -260,22 +260,30 @@ export default function FormPage() {
       return;
     }
     let cancelled = false;
+    // shorter delay so paste-all still feels instant
     const tmr = setTimeout(async () => {
       setSearching(true);
       try {
         const all = await listCards(user.uid);
         if (cancelled) return;
-        const matched = all.filter((c) =>
-          (c.idNumber || "").replace(/\D/g, "").includes(q),
-        );
+        const matched = all.filter((c) => {
+          const digits = (c.idNumber || "").replace(/\D/g, "");
+          if (!digits) return false;
+          // full 12 pasted â†’ exact or contains; partial â†’ startsWith / includes
+          if (q.length >= 12) return digits === q.slice(0, 12) || digits.includes(q.slice(0, 12));
+          return digits.includes(q) || digits.startsWith(q);
+        });
         setSuggestions(matched.slice(0, 8));
         setShowSuggestions(matched.length > 0);
       } catch {
-        if (!cancelled) setSuggestions([]);
+        if (!cancelled) {
+          setSuggestions([]);
+          setShowSuggestions(false);
+        }
       } finally {
         if (!cancelled) setSearching(false);
       }
-    }, 280);
+    }, 150);
     return () => {
       cancelled = true;
       clearTimeout(tmr);
@@ -456,13 +464,19 @@ export default function FormPage() {
                       <FormControl>
                         <Input
                           data-testid="input-idNumber"
-                          placeholder="Pehle number likho â€” 4 digit pe saved cards dikhenge"
+                          placeholder="Enter Aadhaar number first â€” type or paste"
                           maxLength={12}
                           className={`${inputCls} font-mono tracking-widest text-lg`}
                           autoComplete="off"
                           {...field}
                           onChange={(e) => {
-                            const val = e.target.value.replace(/\D/g, "");
+                            const val = e.target.value.replace(/\D/g, "").slice(0, 12);
+                            field.onChange(val);
+                          }}
+                          onPaste={(e) => {
+                            e.preventDefault();
+                            const text = e.clipboardData.getData("text") || "";
+                            const val = text.replace(/\D/g, "").slice(0, 12);
                             field.onChange(val);
                           }}
                           onFocus={() => {
@@ -472,8 +486,8 @@ export default function FormPage() {
                       </FormControl>
                       <p className={hintCls}>
                         {field.value.length}/12 digits
-                        {searching ? " Â· searching savedâ€¦" : ""}
-                        {user ? "" : " Â· login ke baad saved suggestions"}
+                        {searching ? " Â· searchingâ€¦" : ""}
+                        {user ? "" : " Â· log in to see saved matches"}
                       </p>
                       {showSuggestions && suggestions.length > 0 && (
                         <div className="absolute z-20 left-0 right-0 mt-1 rounded-xl border border-zinc-600 bg-zinc-900 shadow-xl overflow-hidden">
