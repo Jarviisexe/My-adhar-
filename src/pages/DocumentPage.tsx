@@ -249,7 +249,7 @@ async function renderAadhaar(
 
   const englishAddr = data.address.replace(/\n/g, ", ");
   // Hindi + English address SAME size so one doesn't look bigger
-  const ADDR_FONT_HI = "28px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
+  const ADDR_FONT_HI = "26px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
   const ADDR_FONT_EN = "26px 'Noto Sans', sans-serif";
   const ADDR_LABEL = "24px 'Noto Sans Devanagari', 'Noto Sans', sans-serif";
   const ADDR_LABEL_EN = "24px 'Noto Sans', sans-serif";
